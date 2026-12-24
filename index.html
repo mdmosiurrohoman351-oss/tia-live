@@ -56,8 +56,13 @@ input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;backg
  supabase.auth.onAuthStateChange((event,session)=>{if(session?.user)showHome(session.user);});
  $('googleBtn').addEventListener('click',async()=>{
    $('googleBtn').disabled=true;message('choiceStatus','Opening Google sign-in…');
-   const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+window.location.pathname}});
-   if(error){message('choiceStatus',error.message,true);$('googleBtn').disabled=false;}
+   try {
+     const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+window.location.pathname}});
+     if(error){message('choiceStatus',error.message,true);$('googleBtn').disabled=false;}
+   } catch(err) {
+     message('choiceStatus',err?.message||'Google sign-in could not start. Please try again.',true);
+     $('googleBtn').disabled=false;
+   }
  });
  $('phoneBtn').addEventListener('click',()=>{show(phonePage);message('phoneStatus','');$('phone').focus();});
  $('backBtn').addEventListener('click',()=>{show(choice);message('phoneStatus','');});
@@ -65,17 +70,28 @@ input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;backg
    e.preventDefault();currentPhone=$('phone').value.trim();
    if(!/^\+[1-9]\d{7,14}$/.test(currentPhone)){message('phoneStatus','Enter a valid number with country code, for example +964…',true);return;}
    $('sendCode').disabled=true;message('phoneStatus','Sending verification code…');
-   const {error}=await supabase.auth.signInWithOtp({phone:currentPhone,options:{shouldCreateUser:true}});
-   $('sendCode').disabled=false;
-   if(error){message('phoneStatus',error.message,true);return;}
-   $('phoneForm').classList.add('hidden');$('otpForm').classList.remove('hidden');$('phoneHeading').textContent='Enter verification code';$('phoneSub').textContent='We sent a 6-digit code to '+currentPhone+'.';message('phoneStatus','Code sent. Check your SMS messages.');$('otp').focus();
+   try {
+     const {error}=await supabase.auth.signInWithOtp({phone:currentPhone,options:{shouldCreateUser:true}});
+     if(error){message('phoneStatus',error.message,true);return;}
+     $('phoneForm').classList.add('hidden');$('otpForm').classList.remove('hidden');$('phoneHeading').textContent='Enter verification code';$('phoneSub').textContent='We sent a 6-digit code to '+currentPhone+'.';message('phoneStatus','Code sent. Check your SMS messages.');$('otp').focus();
+   } catch(err) {
+     message('phoneStatus',err?.message||'Could not send the code. Please try again.',true);
+   } finally {
+     $('sendCode').disabled=false;
+   }
  });
  $('otpForm').addEventListener('submit',async e=>{
    e.preventDefault();const token=$('otp').value.trim();if(!/^\d{6}$/.test(token)){message('phoneStatus','Enter the 6-digit code.',true);return;}
    $('verifyCode').disabled=true;message('phoneStatus','Verifying code…');
-   const {data,error}=await supabase.auth.verifyOtp({phone:currentPhone,token,type:'sms'});
-   $('verifyCode').disabled=false;
-   if(error){message('phoneStatus',error.message,true);return;}if(data.session)showHome(data.user);
+   try {
+     const {data,error}=await supabase.auth.verifyOtp({phone:currentPhone,token,type:'sms'});
+     if(error){message('phoneStatus',error.message,true);return;}
+     if(data.session)showHome(data.user);
+   } catch(err) {
+     message('phoneStatus',err?.message||'Could not verify the code. Please try again.',true);
+   } finally {
+     $('verifyCode').disabled=false;
+   }
  });
  $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();$('phoneForm').classList.remove('hidden');$('otpForm').classList.add('hidden');$('phone').value='';$('otp').value='';show(choice);});
 })();
