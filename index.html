@@ -1,50 +1,82 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#100b20">
-<title>Tia Live</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#100b20"><title>Tia Live</title>
 <style>
-:root{color-scheme:dark;--bg:#100b20;--panel:#1b1430;--pink:#f45ca8;--gold:#f6cc72;--muted:#b9aecb}
-*{box-sizing:border-box}body{margin:0;min-height:100svh;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at 50% 0%,#38204b 0%,#171027 42%,var(--bg) 78%);color:#fff;display:grid;place-items:center;padding:22px}
-main{width:min(100%,410px)}.card{background:linear-gradient(160deg,rgba(45,31,65,.97),rgba(23,17,40,.98));border:1px solid rgba(246,204,114,.22);border-radius:28px;padding:30px 24px;box-shadow:0 22px 70px #0008,0 0 36px #ed5ca51c;text-align:center}
-.brand{width:82px;height:82px;margin:0 auto 15px;border-radius:26px;display:grid;place-items:center;background:linear-gradient(145deg,#43234c,#241735);border:1px solid #f6cc7270;box-shadow:0 0 28px #ef5ba344;font-size:43px}
-h1{font-size:29px;letter-spacing:.3px;margin:0;color:#ffe4b0}.tag{color:var(--muted);font-size:14px;margin:8px 0 28px}
-h2{font-size:21px;margin:0 0 8px}.sub{color:var(--muted);font-size:14px;margin:0 0 22px}
-.action{width:100%;height:54px;border:0;border-radius:16px;margin:8px 0;font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px}
-.google{background:#fff;color:#20192a}.phone{background:linear-gradient(100deg,#f45ca8,#b94fba);color:white}.back{background:transparent;color:#f4c9df;border:1px solid #ffffff30}
+:root{color-scheme:dark;--bg:#100b20;--pink:#f45ca8;--gold:#f6cc72;--muted:#b9aecb}
+*{box-sizing:border-box}body{margin:0;min-height:100svh;font-family:Inter,system-ui,-apple-system,Segoe UI,sans-serif;background:radial-gradient(ellipse at 50% 0%,#38204b 0%,#171027 42%,var(--bg) 78%);color:#fff;display:grid;place-items:center;padding:20px}
+main{width:min(100%,420px)}.card{background:linear-gradient(160deg,rgba(45,31,65,.97),rgba(23,17,40,.98));border:1px solid #f6cc7238;border-radius:28px;padding:28px 23px;box-shadow:0 22px 70px #0008,0 0 36px #ed5ca51c;text-align:center}
+.brand{width:82px;height:82px;margin:0 auto 14px;border-radius:26px;display:grid;place-items:center;background:linear-gradient(145deg,#43234c,#241735);border:1px solid #f6cc7270;box-shadow:0 0 28px #ef5ba344;font-size:43px}
+h1{font-size:29px;letter-spacing:.3px;margin:0;color:#ffe4b0}h2{font-size:21px;margin:0 0 8px}.tag{color:var(--muted);font-size:14px;margin:8px 0 27px}.sub{color:var(--muted);font-size:14px;margin:0 0 22px}
+.action{width:100%;min-height:54px;border:0;border-radius:16px;margin:8px 0;font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px}
+.google{background:#fff;color:#21192a}.phone{background:linear-gradient(100deg,#f45ca8,#b94fba);color:white}.back{background:transparent;color:#f4c9df;border:1px solid #ffffff30}
 input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;background:#100b20;color:white;padding:0 16px;font-size:16px;outline:none;margin:8px 0 12px}input:focus{border-color:var(--gold)}
-.note{font-size:12px;line-height:1.5;color:#a99eb8;margin:20px 2px 0}.hidden{display:none}.symbol{font-size:19px}
+.note{font-size:12px;line-height:1.5;color:#a99eb8;margin:18px 2px 0}.hidden{display:none!important}.symbol{font-size:19px}.status{font-size:13px;line-height:1.5;color:#f7d9a1;min-height:20px;margin:12px 0 0;overflow-wrap:anywhere}.status.error{color:#ff9fba}.home-links{display:grid;gap:10px;margin-top:24px}.home-tile{border:1px solid #ffffff20;border-radius:15px;padding:16px;color:#f8d9a4;background:#ffffff08}
 </style>
 </head>
-<body>
-<main>
+<body><main>
 <section class="card" id="choice">
- <div class="brand" aria-label="Tia Live parrot">🦜</div>
- <h1>Tia Live</h1><p class="tag">Connect • Share • Live</p>
+ <div class="brand" aria-label="Tia Live parrot">🦜</div><h1>Tia Live</h1><p class="tag">Connect • Share • Live</p>
  <h2>Welcome to Tia Live</h2><p class="sub">Choose how you want to sign in</p>
  <button class="action google" id="googleBtn"><span class="symbol">G</span> Continue with Google</button>
  <button class="action phone" id="phoneBtn"><span class="symbol">☎</span> Continue with Phone</button>
- <p class="note">By continuing, you agree to our Terms of Service and Privacy Policy.</p>
+ <p class="note">By continuing, you agree to our Terms of Service and Privacy Policy.</p><p class="status" id="choiceStatus" role="status"></p>
 </section>
 <section class="card hidden" id="phonePage">
- <div class="brand" aria-label="Tia Live parrot">🦜</div>
- <h1>Tia Live</h1><p class="tag">Secure phone sign in</p>
- <h2>Enter your phone number</h2><p class="sub">We’ll use this number to continue your sign-in.</p>
- <form id="phoneForm">
-  <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="Country code + phone number" required>
-  <button class="action phone" type="submit">Continue</button>
- </form>
- <button class="action back" id="backBtn" type="button">Back</button>
- <p class="note">Phone verification will be connected after authentication settings are configured.</p>
+ <div class="brand" aria-label="Tia Live parrot">🦜</div><h1>Tia Live</h1><p class="tag">Phone sign in</p>
+ <h2 id="phoneHeading">Enter your phone number</h2><p class="sub" id="phoneSub">Use your full number with country code.</p>
+ <form id="phoneForm"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+964 7XX XXX XXXX" required>
+ <button class="action phone" id="sendCode" type="submit">Send verification code</button></form>
+ <form id="otpForm" class="hidden"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit verification code" required>
+ <button class="action phone" id="verifyCode" type="submit">Verify and continue</button></form>
+ <button class="action back" id="backBtn" type="button">Back</button><p class="status" id="phoneStatus" role="status"></p>
+ <p class="note">A verification code will be sent by SMS. Carrier charges may apply.</p>
+</section>
+<section class="card hidden" id="homePage">
+ <div class="brand">🦜</div><h1>Tia Live</h1><p class="tag">Welcome home</p><h2 id="welcomeName">You're signed in</h2>
+ <div class="home-links"><div class="home-tile">🏠 Home</div><div class="home-tile">🎙️ Audio Live</div><div class="home-tile">📹 Video Live</div><div class="home-tile">👤 Profile</div></div>
+ <button class="action back" id="logoutBtn">Sign out</button>
 </section>
 </main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
 <script>
-const choice=document.getElementById('choice'),phonePage=document.getElementById('phonePage');
-document.getElementById('phoneBtn').addEventListener('click',()=>{choice.classList.add('hidden');phonePage.classList.remove('hidden');});
-document.getElementById('backBtn').addEventListener('click',()=>{phonePage.classList.add('hidden');choice.classList.remove('hidden');});
-document.getElementById('googleBtn').addEventListener('click',()=>{alert('Google sign-in will be enabled after Google OAuth is configured.');});
-document.getElementById('phoneForm').addEventListener('submit',e=>{e.preventDefault();alert('Phone sign-in will be enabled after Supabase phone authentication is configured.');});
-</script>
-</body></html>
+(() => {
+ const SUPABASE_URL='https://jpcwfhddskexfirhiwci.supabase.co';
+ const SUPABASE_KEY='sb_publishable_xIh3X8uMvOt4HnEBoUVq0A_D57nYXRu';
+ const $=id=>document.getElementById(id);
+ const choice=$('choice'),phonePage=$('phonePage'),homePage=$('homePage');
+ let supabase=null,currentPhone='';
+ function show(page){[choice,phonePage,homePage].forEach(p=>p.classList.add('hidden'));page.classList.remove('hidden');}
+ function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.toggle('error',error);}
+ function showHome(user){$('welcomeName').textContent=user?.user_metadata?.full_name||user?.email||user?.phone||'You are signed in';show(homePage);}
+ if(!window.supabase){message('choiceStatus','Sign-in service could not load. Please check your internet connection.',true);return;}
+ supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+ supabase.auth.getSession().then(({data,error})=>{if(error)message('choiceStatus',error.message,true);else if(data.session)showHome(data.session.user);});
+ supabase.auth.onAuthStateChange((event,session)=>{if(session?.user)showHome(session.user);});
+ $('googleBtn').addEventListener('click',async()=>{
+   $('googleBtn').disabled=true;message('choiceStatus','Opening Google sign-in…');
+   const {error}=await supabase.auth.signInWithOAuth({provider:'google',options:{redirectTo:window.location.origin+window.location.pathname}});
+   if(error){message('choiceStatus',error.message,true);$('googleBtn').disabled=false;}
+ });
+ $('phoneBtn').addEventListener('click',()=>{show(phonePage);message('phoneStatus','');$('phone').focus();});
+ $('backBtn').addEventListener('click',()=>{show(choice);message('phoneStatus','');});
+ $('phoneForm').addEventListener('submit',async e=>{
+   e.preventDefault();currentPhone=$('phone').value.trim();
+   if(!/^\+[1-9]\d{7,14}$/.test(currentPhone)){message('phoneStatus','Enter a valid number with country code, for example +964…',true);return;}
+   $('sendCode').disabled=true;message('phoneStatus','Sending verification code…');
+   const {error}=await supabase.auth.signInWithOtp({phone:currentPhone,options:{shouldCreateUser:true}});
+   $('sendCode').disabled=false;
+   if(error){message('phoneStatus',error.message,true);return;}
+   $('phoneForm').classList.add('hidden');$('otpForm').classList.remove('hidden');$('phoneHeading').textContent='Enter verification code';$('phoneSub').textContent='We sent a 6-digit code to '+currentPhone+'.';message('phoneStatus','Code sent. Check your SMS messages.');$('otp').focus();
+ });
+ $('otpForm').addEventListener('submit',async e=>{
+   e.preventDefault();const token=$('otp').value.trim();if(!/^\d{6}$/.test(token)){message('phoneStatus','Enter the 6-digit code.',true);return;}
+   $('verifyCode').disabled=true;message('phoneStatus','Verifying code…');
+   const {data,error}=await supabase.auth.verifyOtp({phone:currentPhone,token,type:'sms'});
+   $('verifyCode').disabled=false;
+   if(error){message('phoneStatus',error.message,true);return;}if(data.session)showHome(data.user);
+ });
+ $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();$('phoneForm').classList.remove('hidden');$('otpForm').classList.add('hidden');$('phone').value='';$('otp').value='';show(choice);});
+})();
+</script></body></html>
