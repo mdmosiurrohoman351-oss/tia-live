@@ -11,7 +11,7 @@ main{width:min(100%,420px)}.card{background:linear-gradient(160deg,rgba(45,31,65
 h1{font-size:29px;letter-spacing:.3px;margin:0;color:#ffe4b0}h2{font-size:21px;margin:0 0 8px}.tag{color:var(--muted);font-size:14px;margin:8px 0 27px}.sub{color:var(--muted);font-size:14px;margin:0 0 22px}
 .action{width:100%;min-height:54px;border:0;border-radius:16px;margin:8px 0;font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px}
 .google{background:#fff;color:#21192a}.phone{background:linear-gradient(100deg,#f45ca8,#b94fba);color:white}.back{background:transparent;color:#f4c9df;border:1px solid #ffffff30}
-input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;background:#100b20;color:white;padding:0 16px;font-size:16px;outline:none;margin:8px 0 12px}input:focus{border-color:var(--gold)}
+input{width:100%;height:56px;border-radius:15px;border:1px solid #ffffff30;background:#100b20;color:white;padding:0 16px;font-size:16px;outline:none;margin:8px 0 12px;transition:border-color .2s,box-shadow .2s}input:focus{border-color:var(--gold);box-shadow:0 0 0 3px #f6cc7220}input::placeholder{color:#8f829e}.action:disabled{opacity:.58;cursor:wait}.text-action{width:100%;border:0;background:transparent;color:#f6cc72;padding:12px 8px;font-size:14px;font-weight:650;cursor:pointer}.hint{font-size:12px;color:#a99eb8;margin:2px 0 12px;line-height:1.5}
 .note{font-size:12px;line-height:1.5;color:#a99eb8;margin:18px 2px 0}.hidden{display:none!important}.symbol{font-size:19px}.status{font-size:13px;line-height:1.5;color:#f7d9a1;min-height:20px;margin:12px 0 0;overflow-wrap:anywhere}.status.error{color:#ff9fba}.home-links{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.home-tile{min-height:112px;border:1px solid #ffffff20;border-radius:18px;padding:17px 14px;color:#f8d9a4;background:linear-gradient(145deg,#ffffff10,#ffffff04);text-align:left;display:flex;flex-direction:column;justify-content:space-between}.home-tile strong{font-size:15px}.home-tile span{font-size:27px}.home-shell{width:min(100%,480px);text-align:left;padding:22px 18px 88px;min-height:min(760px,94svh);position:relative}.home-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.home-brand{display:flex;align-items:center;gap:10px}.home-brand .brand{width:46px;height:46px;margin:0;border-radius:15px;font-size:25px}.home-brand h1{font-size:23px}.profile-chip{font-size:12px;color:#f8d9a4;border:1px solid #f6cc7240;border-radius:30px;padding:8px 11px}.home-hero{margin:25px 0 20px;padding:20px;border-radius:21px;background:linear-gradient(120deg,#8f3e82,#41254f 72%);border:1px solid #f6cc7250;text-align:left}.home-hero p{color:#f5d8ee;margin:6px 0 0;font-size:13px}.home-hero h2{font-size:23px;margin:0}.section-title{font-size:16px;margin:22px 0 10px;color:#fff}.home-tile small{font-size:11px;color:#c9b9d2}.home-view{display:none}.home-view.active{display:block}.home-nav{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:12px 8px max(12px,env(safe-area-inset-bottom));background:#171027;border-top:1px solid #ffffff18;border-radius:0 0 26px 26px}.nav-btn{border:0;background:transparent;color:#a99eb8;font-size:11px;padding:7px 2px;display:grid;gap:4px;justify-items:center}.nav-btn span{font-size:20px}.nav-btn.active{color:#f6cc72}.view-panel{padding:18px;border:1px solid #ffffff20;border-radius:18px;background:#ffffff08;margin-top:18px}.view-panel p{color:var(--muted);font-size:13px;line-height:1.6}.profile-line{padding:12px 0;border-bottom:1px solid #ffffff14;font-size:13px;overflow-wrap:anywhere}.profile-line:last-child{border:0}.logout{margin-top:18px}
 </style>
 </head>
@@ -26,10 +26,12 @@ input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;backg
 <section class="card hidden" id="phonePage">
  <div class="brand" aria-label="Tia Live parrot">🦜</div><h1>Tia Live</h1><p class="tag">Phone sign in</p>
  <h2 id="phoneHeading">Enter your phone number</h2><p class="sub" id="phoneSub">Use your full number with country code.</p>
- <form id="phoneForm"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+964 7XX XXX XXXX" required>
+ <form id="phoneForm"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="22" placeholder="+964 7XX XXX XXXX" aria-label="Phone number with country code" required>
+ <p class="hint">Include your country code. Spaces and dashes are okay.</p>
  <button class="action phone" id="sendCode" type="submit">Send verification code</button></form>
- <form id="otpForm" class="hidden"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit verification code" required>
- <button class="action phone" id="verifyCode" type="submit">Verify and continue</button></form>
+ <form id="otpForm" class="hidden"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit verification code" aria-label="6-digit verification code" required>
+ <button class="action phone" id="verifyCode" type="submit">Verify and continue</button>
+ <button class="text-action" id="changePhone" type="button">Change phone number</button></form>
  <button class="action back" id="backBtn" type="button">Back</button><p class="status" id="phoneStatus" role="status"></p>
  <p class="note">A verification code will be sent by SMS. Carrier charges may apply.</p>
 </section>
@@ -80,11 +82,13 @@ input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;backg
      $('googleBtn').disabled=false;
    }
  });
- $('phoneBtn').addEventListener('click',()=>{show(phonePage);message('phoneStatus','');$('phone').focus();});
+ $('phoneBtn').addEventListener('click',()=>{show(phonePage);$('phoneForm').classList.remove('hidden');$('otpForm').classList.add('hidden');$('phoneHeading').textContent='Enter your phone number';$('phoneSub').textContent='Use your full number with country code.';message('phoneStatus','');$('phone').focus();});
+ $('changePhone').addEventListener('click',()=>{$('otpForm').classList.add('hidden');$('phoneForm').classList.remove('hidden');$('otp').value='';$('phoneHeading').textContent='Check your phone number';$('phoneSub').textContent='Correct the number below if needed.';message('phoneStatus','');$('phone').focus();});
  $('backBtn').addEventListener('click',()=>{show(choice);message('phoneStatus','');});
  $('phoneForm').addEventListener('submit',async e=>{
-   e.preventDefault();currentPhone=$('phone').value.trim();
-   if(!/^\+[1-9]\d{7,14}$/.test(currentPhone)){message('phoneStatus','Enter a valid number with country code, for example +964…',true);return;}
+   e.preventDefault();currentPhone=$('phone').value.trim().replace(/[\s().-]/g,'');
+   if(currentPhone.startsWith('00'))currentPhone='+'+currentPhone.slice(2);
+   if(!/^\+[1-9]\d{7,14}$/.test(currentPhone)){message('phoneStatus','Enter a valid international number, including + and country code (example: +9647XXXXXXXXX).',true);return;}
    $('sendCode').disabled=true;message('phoneStatus','Sending verification code…');
    try {
      const {error}=await supabase.auth.signInWithOtp({phone:currentPhone,options:{shouldCreateUser:true}});
@@ -110,6 +114,6 @@ input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;backg
    }
  });
  document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{const view=btn.dataset.view;document.querySelectorAll('.home-view').forEach(el=>el.classList.remove('active'));$('view'+view[0].toUpperCase()+view.slice(1)).classList.add('active');document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('active',el.dataset.view===view));}));
- $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();$('phoneForm').classList.remove('hidden');$('otpForm').classList.add('hidden');$('phone').value='';$('otp').value='';show(choice);});
+ $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();$('phoneForm').classList.remove('hidden');$('otpForm').classList.add('hidden');$('phone').value='';$('otp').value='';currentPhone='';show(choice);});
 })();
 </script></body></html>
