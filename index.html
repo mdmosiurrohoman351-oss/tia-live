@@ -12,7 +12,7 @@ h1{font-size:29px;letter-spacing:.3px;margin:0;color:#ffe4b0}h2{font-size:21px;m
 .action{width:100%;min-height:54px;border:0;border-radius:16px;margin:8px 0;font-weight:700;font-size:15px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:12px}
 .google{background:#fff;color:#21192a}.phone{background:linear-gradient(100deg,#f45ca8,#b94fba);color:white}.back{background:transparent;color:#f4c9df;border:1px solid #ffffff30}
 input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;background:#100b20;color:white;padding:0 16px;font-size:16px;outline:none;margin:8px 0 12px}input:focus{border-color:var(--gold)}
-.note{font-size:12px;line-height:1.5;color:#a99eb8;margin:18px 2px 0}.hidden{display:none!important}.symbol{font-size:19px}.status{font-size:13px;line-height:1.5;color:#f7d9a1;min-height:20px;margin:12px 0 0;overflow-wrap:anywhere}.status.error{color:#ff9fba}.home-links{display:grid;gap:10px;margin-top:24px}.home-tile{border:1px solid #ffffff20;border-radius:15px;padding:16px;color:#f8d9a4;background:#ffffff08}
+.note{font-size:12px;line-height:1.5;color:#a99eb8;margin:18px 2px 0}.hidden{display:none!important}.symbol{font-size:19px}.status{font-size:13px;line-height:1.5;color:#f7d9a1;min-height:20px;margin:12px 0 0;overflow-wrap:anywhere}.status.error{color:#ff9fba}.home-links{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:20px 0}.home-tile{min-height:112px;border:1px solid #ffffff20;border-radius:18px;padding:17px 14px;color:#f8d9a4;background:linear-gradient(145deg,#ffffff10,#ffffff04);text-align:left;display:flex;flex-direction:column;justify-content:space-between}.home-tile strong{font-size:15px}.home-tile span{font-size:27px}.home-shell{width:min(100%,480px);text-align:left;padding:22px 18px 88px;min-height:min(760px,94svh);position:relative}.home-head{display:flex;align-items:center;justify-content:space-between;gap:12px}.home-brand{display:flex;align-items:center;gap:10px}.home-brand .brand{width:46px;height:46px;margin:0;border-radius:15px;font-size:25px}.home-brand h1{font-size:23px}.profile-chip{font-size:12px;color:#f8d9a4;border:1px solid #f6cc7240;border-radius:30px;padding:8px 11px}.home-hero{margin:25px 0 20px;padding:20px;border-radius:21px;background:linear-gradient(120deg,#8f3e82,#41254f 72%);border:1px solid #f6cc7250;text-align:left}.home-hero p{color:#f5d8ee;margin:6px 0 0;font-size:13px}.home-hero h2{font-size:23px;margin:0}.section-title{font-size:16px;margin:22px 0 10px;color:#fff}.home-tile small{font-size:11px;color:#c9b9d2}.home-view{display:none}.home-view.active{display:block}.home-nav{position:absolute;bottom:0;left:0;right:0;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:12px 8px max(12px,env(safe-area-inset-bottom));background:#171027;border-top:1px solid #ffffff18;border-radius:0 0 26px 26px}.nav-btn{border:0;background:transparent;color:#a99eb8;font-size:11px;padding:7px 2px;display:grid;gap:4px;justify-items:center}.nav-btn span{font-size:20px}.nav-btn.active{color:#f6cc72}.view-panel{padding:18px;border:1px solid #ffffff20;border-radius:18px;background:#ffffff08;margin-top:18px}.view-panel p{color:var(--muted);font-size:13px;line-height:1.6}.profile-line{padding:12px 0;border-bottom:1px solid #ffffff14;font-size:13px;overflow-wrap:anywhere}.profile-line:last-child{border:0}.logout{margin-top:18px}
 </style>
 </head>
 <body><main>
@@ -33,10 +33,26 @@ input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;backg
  <button class="action back" id="backBtn" type="button">Back</button><p class="status" id="phoneStatus" role="status"></p>
  <p class="note">A verification code will be sent by SMS. Carrier charges may apply.</p>
 </section>
-<section class="card hidden" id="homePage">
- <div class="brand">🦜</div><h1>Tia Live</h1><p class="tag">Welcome home</p><h2 id="welcomeName">You're signed in</h2>
- <div class="home-links"><div class="home-tile">🏠 Home</div><div class="home-tile">🎙️ Audio Live</div><div class="home-tile">📹 Video Live</div><div class="home-tile">👤 Profile</div></div>
- <button class="action back" id="logoutBtn">Sign out</button>
+<section class="card home-shell hidden" id="homePage">
+ <header class="home-head"><div class="home-brand"><div class="brand">🦜</div><h1>Tia Live</h1></div><div class="profile-chip">● Online</div></header>
+ <div class="home-view active" id="viewHome">
+  <div class="home-hero"><h2 id="welcomeName">Welcome to Tia Live</h2><p>Your place to connect, share and go live.</p></div>
+  <h3 class="section-title">Explore Tia Live</h3>
+  <div class="home-links">
+   <button class="home-tile" data-view="audio"><span>🎙️</span><strong>Audio Live</strong><small>Join an audio room</small></button>
+   <button class="home-tile" data-view="video"><span>📹</span><strong>Video Live</strong><small>Watch and connect</small></button>
+  </div>
+  <h3 class="section-title">Your space</h3><div class="view-panel"><strong>Welcome aboard!</strong><p>Your profile and live-room features will appear here as those services are connected.</p></div>
+ </div>
+ <div class="home-view" id="viewAudio"><h2 class="section-title">Audio Live</h2><div class="view-panel"><strong>Audio rooms</strong><p>Audio room service is not connected yet. This section will be enabled after the live-room backend is built and tested.</p></div></div>
+ <div class="home-view" id="viewVideo"><h2 class="section-title">Video Live</h2><div class="view-panel"><strong>Video rooms</strong><p>Video room service is not connected yet. This section will be enabled after the live-room backend is built and tested.</p></div></div>
+ <div class="home-view" id="viewProfile"><h2 class="section-title">My Profile</h2><div class="view-panel"><div class="profile-line"><strong>Account</strong><div id="profileIdentity">Signed in</div></div><div class="profile-line"><strong>Account status</strong><div>Authenticated</div></div><button class="action back logout" id="logoutBtn">Sign out</button></div></div>
+ <nav class="home-nav" aria-label="Main navigation">
+  <button class="nav-btn active" data-view="home"><span>⌂</span>Home</button>
+  <button class="nav-btn" data-view="audio"><span>🎙</span>Audio</button>
+  <button class="nav-btn" data-view="video"><span>▣</span>Video</button>
+  <button class="nav-btn" data-view="profile"><span>♙</span>Profile</button>
+ </nav>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
@@ -49,7 +65,7 @@ input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;backg
  let supabase=null,currentPhone='';
  function show(page){[choice,phonePage,homePage].forEach(p=>p.classList.add('hidden'));page.classList.remove('hidden');}
  function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.toggle('error',error);}
- function showHome(user){$('welcomeName').textContent=user?.user_metadata?.full_name||user?.email||user?.phone||'You are signed in';show(homePage);}
+ function showHome(user){const identity=user?.user_metadata?.full_name||user?.email||user?.phone||'Welcome to Tia Live';$('welcomeName').textContent=identity;$('profileIdentity').textContent=user?.email||user?.phone||identity;show(homePage);}
  if(!window.supabase){message('choiceStatus','Sign-in service could not load. Please check your internet connection.',true);return;}
  supabase=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
  supabase.auth.getSession().then(({data,error})=>{if(error)message('choiceStatus',error.message,true);else if(data.session)showHome(data.session.user);});
@@ -93,6 +109,7 @@ input{width:100%;height:54px;border-radius:14px;border:1px solid #ffffff30;backg
      $('verifyCode').disabled=false;
    }
  });
+ document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{const view=btn.dataset.view;document.querySelectorAll('.home-view').forEach(el=>el.classList.remove('active'));$('view'+view[0].toUpperCase()+view.slice(1)).classList.add('active');document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('active',el.dataset.view===view));}));
  $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();$('phoneForm').classList.remove('hidden');$('otpForm').classList.add('hidden');$('phone').value='';$('otp').value='';show(choice);});
 })();
 </script></body></html>
