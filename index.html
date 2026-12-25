@@ -25,15 +25,14 @@ input{width:100%;height:56px;border-radius:15px;border:1px solid #ffffff30;backg
 </section>
 <section class="card hidden" id="phonePage">
  <div class="brand" aria-label="Tia Live parrot">🦜</div><h1>Tia Live</h1><p class="tag">Phone sign in</p>
- <h2 id="phoneHeading">Enter your phone number</h2><p class="sub" id="phoneSub">Use your full number with country code.</p>
- <form id="phoneForm"><input id="phone" type="tel" inputmode="tel" autocomplete="tel" maxlength="22" placeholder="+964 7XX XXX XXXX" aria-label="Phone number with country code" required>
- <p class="hint">Include your country code. Spaces and dashes are okay.</p>
- <button class="action phone" id="sendCode" type="submit">Send verification code</button></form>
- <form id="otpForm" class="hidden"><input id="otp" type="text" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" placeholder="6-digit verification code" aria-label="6-digit verification code" required>
- <button class="action phone" id="verifyCode" type="submit">Verify and continue</button>
- <button class="text-action" id="changePhone" type="button">Change phone number</button></form>
+ <h2>Sign in with your phone</h2><p class="sub">Enter your registered phone number and password.</p>
+ <form id="phoneForm">
+  <input id="phone" type="tel" inputmode="tel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="22" placeholder="+964 7XX XXX XXXX" aria-label="Phone number with country code" required>
+  <input id="password" type="password" autocomplete="new-password" placeholder="Password" aria-label="Password" required>
+  <p class="hint">Use your full phone number, including country code.</p>
+  <button class="action phone" id="loginPhone" type="submit">Log in</button>
+ </form>
  <button class="action back" id="backBtn" type="button">Back</button><p class="status" id="phoneStatus" role="status"></p>
- <p class="note">A verification code will be sent by SMS. Carrier charges may apply.</p>
 </section>
 <section class="card home-shell hidden" id="homePage">
  <header class="home-head"><div class="home-brand"><div class="brand">🦜</div><h1>Tia Live</h1></div><div class="profile-chip">● Online</div></header>
@@ -64,7 +63,7 @@ input{width:100%;height:56px;border-radius:15px;border:1px solid #ffffff30;backg
  const SUPABASE_KEY='sb_publishable_xIh3X8uMvOt4HnEBoUVq0A_D57nYXRu';
  const $=id=>document.getElementById(id);
  const choice=$('choice'),phonePage=$('phonePage'),homePage=$('homePage');
- let supabase=null,currentPhone='';
+ let supabase=null;
  function show(page){[choice,phonePage,homePage].forEach(p=>p.classList.add('hidden'));page.classList.remove('hidden');}
  function message(id,text,error=false){const el=$(id);el.textContent=text;el.classList.toggle('error',error);}
  function showHome(user){const identity=user?.user_metadata?.full_name||user?.email||user?.phone||'Welcome to Tia Live';$('welcomeName').textContent=identity;$('profileIdentity').textContent=user?.email||user?.phone||identity;show(homePage);}
@@ -82,38 +81,27 @@ input{width:100%;height:56px;border-radius:15px;border:1px solid #ffffff30;backg
      $('googleBtn').disabled=false;
    }
  });
- $('phoneBtn').addEventListener('click',()=>{show(phonePage);$('phoneForm').classList.remove('hidden');$('otpForm').classList.add('hidden');$('phoneHeading').textContent='Enter your phone number';$('phoneSub').textContent='Use your full number with country code.';message('phoneStatus','');$('phone').focus();});
- $('changePhone').addEventListener('click',()=>{$('otpForm').classList.add('hidden');$('phoneForm').classList.remove('hidden');$('otp').value='';$('phoneHeading').textContent='Check your phone number';$('phoneSub').textContent='Correct the number below if needed.';message('phoneStatus','');$('phone').focus();});
+ $('phoneBtn').addEventListener('click',()=>{show(phonePage);message('phoneStatus','');$('phone').focus();});
  $('backBtn').addEventListener('click',()=>{show(choice);message('phoneStatus','');});
  $('phoneForm').addEventListener('submit',async e=>{
-   e.preventDefault();currentPhone=$('phone').value.trim().replace(/[\s().-]/g,'');
-   if(currentPhone.startsWith('00'))currentPhone='+'+currentPhone.slice(2);
-   if(!/^\+[1-9]\d{7,14}$/.test(currentPhone)){message('phoneStatus','Enter a valid international number, including + and country code (example: +9647XXXXXXXXX).',true);return;}
-   $('sendCode').disabled=true;message('phoneStatus','Sending verification code…');
+   e.preventDefault();
+   const phone=$('phone').value.trim().replace(/[\s().-]/g,'');
+   const password=$('password').value;
+   const normalizedPhone=phone.startsWith('00')?'+'+phone.slice(2):phone;
+   if(!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)){message('phoneStatus','Enter a valid phone number with country code, for example +9647XXXXXXXXX.',true);return;}
+   if(!password){message('phoneStatus','Enter your password.',true);return;}
+   $('loginPhone').disabled=true;message('phoneStatus','Signing in…');
    try {
-     const {error}=await supabase.auth.signInWithOtp({phone:currentPhone,options:{shouldCreateUser:true}});
-     if(error){message('phoneStatus',error.message,true);return;}
-     $('phoneForm').classList.add('hidden');$('otpForm').classList.remove('hidden');$('phoneHeading').textContent='Enter verification code';$('phoneSub').textContent='We sent a 6-digit code to '+currentPhone+'.';message('phoneStatus','Code sent. Check your SMS messages.');$('otp').focus();
-   } catch(err) {
-     message('phoneStatus',err?.message||'Could not send the code. Please try again.',true);
-   } finally {
-     $('sendCode').disabled=false;
-   }
- });
- $('otpForm').addEventListener('submit',async e=>{
-   e.preventDefault();const token=$('otp').value.trim();if(!/^\d{6}$/.test(token)){message('phoneStatus','Enter the 6-digit code.',true);return;}
-   $('verifyCode').disabled=true;message('phoneStatus','Verifying code…');
-   try {
-     const {data,error}=await supabase.auth.verifyOtp({phone:currentPhone,token,type:'sms'});
-     if(error){message('phoneStatus',error.message,true);return;}
+     const {data,error}=await supabase.auth.signInWithPassword({phone:normalizedPhone,password});
+     if(error){message('phoneStatus','Login failed. Check your phone number and password.',true);return;}
      if(data.session)showHome(data.user);
    } catch(err) {
-     message('phoneStatus',err?.message||'Could not verify the code. Please try again.',true);
+     message('phoneStatus','Could not sign in. Please try again.',true);
    } finally {
-     $('verifyCode').disabled=false;
+     $('loginPhone').disabled=false;
    }
  });
  document.querySelectorAll('[data-view]').forEach(btn=>btn.addEventListener('click',()=>{const view=btn.dataset.view;document.querySelectorAll('.home-view').forEach(el=>el.classList.remove('active'));$('view'+view[0].toUpperCase()+view.slice(1)).classList.add('active');document.querySelectorAll('.nav-btn').forEach(el=>el.classList.toggle('active',el.dataset.view===view));}));
- $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();$('phoneForm').classList.remove('hidden');$('otpForm').classList.add('hidden');$('phone').value='';$('otp').value='';currentPhone='';show(choice);});
+ $('logoutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();$('phoneForm').reset();show(choice);});
 })();
 </script></body></html>
