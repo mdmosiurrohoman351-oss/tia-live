@@ -116,7 +116,7 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
  $('backBtn').addEventListener('click',()=>{show(choice);message('phoneStatus','');});
  $('showRegister').addEventListener('click',()=>{$('loginPanel').classList.add('hidden');$('registerPanel').classList.remove('hidden');message('phoneStatus','');});
  $('showLogin').addEventListener('click',()=>{$('registerPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');message('phoneStatus','');});
- function normalizePhone(value){let digits=value.trim().replace(/\\D/g,'');if(digits.startsWith('00880'))digits=digits.slice(2);if(digits.startsWith('880'))return '+'+digits;if(digits.startsWith('0'))digits=digits.slice(1);return '+880'+digits;}
+ function normalizePhone(value){let digits=value.trim().replace(/\D/g,'');if(digits.startsWith('00880'))digits=digits.slice(2);if(digits.startsWith('880'))digits=digits.slice(3);else if(digits.startsWith('0'))digits=digits.slice(1);return '+880'+digits;}
  $('registerForm').addEventListener('submit',async e=>{
    e.preventDefault();
    const name=$('regName').value.trim();
@@ -124,7 +124,7 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
    const password=$('regPassword').value;
    const confirm=$('regConfirm').value;
    if(!name){message('phoneStatus','Enter your name.',true);return;}
-   if(!/^\\+8801[3-9]\\d{8}$/.test(phone)){message('phoneStatus','Enter a valid Bangladesh mobile number (01XXXXXXXXX).',true);return;}
+   if(!/^\+8801[3-9]\d{8}$/.test(phone)){message('phoneStatus','Enter a valid Bangladesh mobile number (01XXXXXXXXX).',true);return;}
    if(password.length<8){message('phoneStatus','Password must be at least 8 characters.',true);return;}
    if(password!==confirm){message('phoneStatus','The passwords do not match.',true);return;}
    $('createAccount').disabled=true;message('phoneStatus','Creating your account…');
@@ -138,10 +138,10 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
  });
  $('phoneForm').addEventListener('submit',async e=>{
    e.preventDefault();
-   const phone=$('phone').value.trim().replace(/[\s().-]/g,'');
+   const phone=$('phone').value.trim();
    const password=$('password').value;
-   const normalizedPhone=phone.startsWith('00')?'+'+phone.slice(2):phone;
-   if(!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)){message('phoneStatus','Enter a valid phone number with country code, for example 01XXXXXXXXX.',true);return;}
+   const normalizedPhone=normalizePhone(phone);
+   if(!/^\+8801[3-9]\d{8}$/.test(normalizedPhone)){message('phoneStatus','Enter a valid Bangladesh mobile number (01XXXXXXXXX).',true);return;}
    if(!password){message('phoneStatus','Enter your password.',true);return;}
    $('loginPhone').disabled=true;message('phoneStatus','Signing in…');
    try {
