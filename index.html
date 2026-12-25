@@ -39,7 +39,7 @@ input{width:100%;height:56px;border-radius:15px;border:1px solid #ffffff30;backg
   <h2>Create your account</h2><p class="sub">Register with your name, phone number and password.</p>
   <form id="registerForm">
    <input id="regName" type="text" autocomplete="name" maxlength="60" placeholder="Your full name" aria-label="Full name" required>
-   <label class="country-label" for="regPhone">Bangladesh (+880)</label><input id="regPhone" type="tel" inputmode="tel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="22" placeholder="+964 7XX XXX XXXX" aria-label="Phone number with country code" required>
+   <label class="country-label" for="regPhone">Bangladesh (+880)</label><input id="regPhone" type="tel" inputmode="tel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="22" placeholder="01XXXXXXXXX" aria-label="Bangladesh phone number" required>
    <input id="regPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Create password (at least 8 characters)" aria-label="Create password" required>
    <input id="regConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Confirm password" aria-label="Confirm password" required>
    <p class="hint">Enter your Bangladesh mobile number. Keep your password safe.</p>
@@ -141,7 +141,7 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
    const phone=$('phone').value.trim().replace(/[\s().-]/g,'');
    const password=$('password').value;
    const normalizedPhone=phone.startsWith('00')?'+'+phone.slice(2):phone;
-   if(!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)){message('phoneStatus','Enter a valid phone number with country code, for example +9647XXXXXXXXX.',true);return;}
+   if(!/^\+[1-9]\d{7,14}$/.test(normalizedPhone)){message('phoneStatus','Enter a valid phone number with country code, for example 01XXXXXXXXX.',true);return;}
    if(!password){message('phoneStatus','Enter your password.',true);return;}
    $('loginPhone').disabled=true;message('phoneStatus','Signing in…');
    try {
