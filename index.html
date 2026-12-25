@@ -127,15 +127,20 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
    const password=$('regPassword').value;
    const confirm=$('regConfirm').value;
    if(!name){message('phoneStatus','Enter your name.',true);return;}
-   if(!/^\+8801[3-9]\d{8}$/.test(phone)){message('phoneStatus','Enter a valid Bangladesh mobile number (01XXXXXXXXX).',true);return;}
+   if(!/^\\+8801[3-9]\\d{8}$/.test(phone)){message('phoneStatus','Enter a valid Bangladesh mobile number (01XXXXXXXXX).',true);return;}
    if(password.length<8){message('phoneStatus','Password must be at least 8 characters.',true);return;}
    if(password!==confirm){message('phoneStatus','The passwords do not match.',true);return;}
    $('createAccount').disabled=true;message('phoneStatus','Creating your account…');
    try{
-     const {data,error}=await supabase.auth.signUp({phone,password,options:{data:{full_name:name,phone_number:phone}}});
-     if(error){message('phoneStatus',error.message||'Could not create your account.',true);return;}
+     const {data:created,error:createError}=await supabase.functions.invoke('phone-password-register',{body:{name,phone,password}});
+     if(createError || !created?.ok){
+       const detail=created?.error || createError?.message || 'Could not create your account.';
+       message('phoneStatus',detail,true);return;
+     }
+     const {data,error}=await supabase.auth.signInWithPassword({email:phoneAuthEmail(phone),password});
+     if(error){message('phoneStatus','অ্যাকাউন্ট তৈরি হয়েছে। এখন লগইন করুন।',true);$('registerPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');$('phone').value=$('regPhone').value;return;}
      if(data.session&&data.user){await routeUser(data.user);return;}
-     message('phoneStatus','Phone registration needs Phone provider enabled and phone confirmation turned OFF in Supabase Auth settings. No SMS provider is required when phone confirmation is off.',true);
+     message('phoneStatus','অ্যাকাউন্ট তৈরি হয়েছে। লগইন করুন।');
    }catch(err){message('phoneStatus','Could not create your account. Please try again.',true);}
    finally{$('createAccount').disabled=false;}
  });
