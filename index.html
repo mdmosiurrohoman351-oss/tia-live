@@ -119,7 +119,7 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
  function normalizePhone(value){let digits=value.trim().replace(/\D/g,'');if(digits.startsWith('00880'))digits=digits.slice(2);if(digits.startsWith('880'))digits=digits.slice(3);else if(digits.startsWith('0'))digits=digits.slice(1);return '+880'+digits;}
  // OTP-free phone/password accounts use a deterministic internal email alias.
  // The alias is never shown to users; no service-role key is exposed in the browser.
- function phoneAuthEmail(phone){return 'bd'+phone.replace(/\D/g,'')+'@phone.tialive.invalid';}
+ function phoneAuthEmail(phone){return 'bd'+phone.replace(/\D/g,'')+'@jpcwfhddskexfirhiwci.supabase.co';}
  $('registerForm').addEventListener('submit',async e=>{
    e.preventDefault();
    const name=$('regName').value.trim();
