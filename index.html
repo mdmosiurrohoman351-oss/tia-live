@@ -184,7 +184,8 @@ function showHome(user,profile){currentProfile=profile;const identity=profile?.d
      if(error){message('phoneStatus','Login failed. Check your phone number and password.',true);return;}
      if(data.session)await routeUser(data.user);
    } catch(err) {
-     message('phoneStatus','Could not sign in. Please try again.',true);
+     console.error('Tia Live sign-in exception:',err);
+     message('phoneStatus','Sign-in error: '+(err?.message||String(err)||'Unknown error'),true);
    } finally {
      $('loginPhone').disabled=false;
    }
