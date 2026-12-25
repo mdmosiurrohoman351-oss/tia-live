@@ -132,10 +132,10 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
    if(password!==confirm){message('phoneStatus','The passwords do not match.',true);return;}
    $('createAccount').disabled=true;message('phoneStatus','Creating your account…');
    try{
-     const {data,error}=await supabase.auth.signUp({email:phoneAuthEmail(phone),password,options:{data:{full_name:name,phone_number:phone}}});
+     const {data,error}=await supabase.auth.signUp({phone,password,options:{data:{full_name:name,phone_number:phone}}});
      if(error){message('phoneStatus',error.message||'Could not create your account.',true);return;}
      if(data.session&&data.user){await routeUser(data.user);return;}
-     message('phoneStatus','Account created but email confirmation is still enabled. The project owner must turn OFF Confirm email in Supabase Auth settings, then register again.',true);
+     message('phoneStatus','Phone registration needs Phone provider enabled and phone confirmation turned OFF in Supabase Auth settings. No SMS provider is required when phone confirmation is off.',true);
    }catch(err){message('phoneStatus','Could not create your account. Please try again.',true);}
    finally{$('createAccount').disabled=false;}
  });
@@ -148,7 +148,9 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
    if(!password){message('phoneStatus','Enter your password.',true);return;}
    $('loginPhone').disabled=true;message('phoneStatus','Signing in…');
    try {
-     const {data,error}=await supabase.auth.signInWithPassword({email:phoneAuthEmail(normalizedPhone),password});
+     let {data,error}=await supabase.auth.signInWithPassword({phone:normalizedPhone,password});
+     // Backward compatibility for accounts created with the earlier hidden-email method.
+     if(error){const legacy=await supabase.auth.signInWithPassword({email:phoneAuthEmail(normalizedPhone),password});if(!legacy.error){data=legacy.data;error=null;}}
      if(error){message('phoneStatus','Login failed. Check your phone number and password.',true);return;}
      if(data.session)await routeUser(data.user);
    } catch(err) {
