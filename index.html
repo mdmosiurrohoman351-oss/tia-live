@@ -24,14 +24,29 @@ input{width:100%;height:56px;border-radius:15px;border:1px solid #ffffff30;backg
  <p class="note">By continuing, you agree to our Terms of Service and Privacy Policy.</p><p class="status" id="choiceStatus" role="status"></p>
 </section>
 <section class="card hidden" id="phonePage">
- <div class="brand" aria-label="Tia Live parrot">🦜</div><h1>Tia Live</h1><p class="tag">Phone sign in</p>
- <h2>Sign in with your phone</h2><p class="sub">Enter your registered phone number and password.</p>
- <form id="phoneForm">
-  <input id="phone" type="tel" inputmode="tel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="22" placeholder="+964 7XX XXX XXXX" aria-label="Phone number with country code" required>
-  <input id="password" type="password" autocomplete="new-password" placeholder="Password" aria-label="Password" required>
-  <p class="hint">Use your full phone number, including country code.</p>
-  <button class="action phone" id="loginPhone" type="submit">Log in</button>
- </form>
+ <div class="brand" aria-label="Tia Live parrot">🦜</div><h1>Tia Live</h1><p class="tag">Phone account</p>
+ <div id="loginPanel">
+  <h2>Log in with your phone</h2><p class="sub">Enter your phone number and password.</p>
+  <form id="phoneForm">
+   <input id="phone" type="tel" inputmode="tel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="22" placeholder="+964 7XX XXX XXXX" aria-label="Phone number with country code" required>
+   <input id="password" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password" required>
+   <p class="hint">Use your full phone number, including country code.</p>
+   <button class="action phone" id="loginPhone" type="submit">Log in</button>
+  </form>
+  <button class="text-action" id="showRegister" type="button">New here? Create an account</button>
+ </div>
+ <div id="registerPanel" class="hidden">
+  <h2>Create your account</h2><p class="sub">Register with your name, phone number and password.</p>
+  <form id="registerForm">
+   <input id="regName" type="text" autocomplete="name" maxlength="60" placeholder="Your full name" aria-label="Full name" required>
+   <input id="regPhone" type="tel" inputmode="tel" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="22" placeholder="+964 7XX XXX XXXX" aria-label="Phone number with country code" required>
+   <input id="regPassword" type="password" autocomplete="new-password" minlength="8" placeholder="Create password (at least 8 characters)" aria-label="Create password" required>
+   <input id="regConfirm" type="password" autocomplete="new-password" minlength="8" placeholder="Confirm password" aria-label="Confirm password" required>
+   <p class="hint">Enter your full phone number with country code. Keep your password safe.</p>
+   <button class="action phone" id="createAccount" type="submit">Create account</button>
+  </form>
+  <button class="text-action" id="showLogin" type="button">Already have an account? Log in</button>
+ </div>
  <button class="action back" id="backBtn" type="button">Back</button><p class="status" id="phoneStatus" role="status"></p>
 </section>
 <section class="card home-shell hidden" id="homePage">
@@ -83,6 +98,28 @@ input{width:100%;height:56px;border-radius:15px;border:1px solid #ffffff30;backg
  });
  $('phoneBtn').addEventListener('click',()=>{show(phonePage);message('phoneStatus','');$('phone').focus();});
  $('backBtn').addEventListener('click',()=>{show(choice);message('phoneStatus','');});
+ $('showRegister').addEventListener('click',()=>{$('loginPanel').classList.add('hidden');$('registerPanel').classList.remove('hidden');message('phoneStatus','');});
+ $('showLogin').addEventListener('click',()=>{$('registerPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');message('phoneStatus','');});
+ function normalizePhone(value){const cleaned=value.trim().replace(/[\\s().-]/g,'');return cleaned.startsWith('00')?'+'+cleaned.slice(2):cleaned;}
+ $('registerForm').addEventListener('submit',async e=>{
+   e.preventDefault();
+   const name=$('regName').value.trim();
+   const phone=normalizePhone($('regPhone').value);
+   const password=$('regPassword').value;
+   const confirm=$('regConfirm').value;
+   if(!name){message('phoneStatus','Enter your name.',true);return;}
+   if(!/^\\+[1-9]\\d{7,14}$/.test(phone)){message('phoneStatus','Enter a valid phone number with country code, for example +9647XXXXXXXXX.',true);return;}
+   if(password.length<8){message('phoneStatus','Password must be at least 8 characters.',true);return;}
+   if(password!==confirm){message('phoneStatus','The passwords do not match.',true);return;}
+   $('createAccount').disabled=true;message('phoneStatus','Creating your account…');
+   try{
+     const {data,error}=await supabase.auth.signUp({phone,password,options:{data:{full_name:name}}});
+     if(error){message('phoneStatus',error.message||'Could not create your account.',true);return;}
+     if(data.session&&data.user){showHome(data.user);return;}
+     message('phoneStatus','Account request received, but this project is asking for phone confirmation before sign-in. To keep registration code-free, the project owner must turn OFF Confirm phone in Supabase Auth settings, while keeping Phone provider enabled.',true);
+   }catch(err){message('phoneStatus','Could not create your account. Please try again.',true);}
+   finally{$('createAccount').disabled=false;}
+ });
  $('phoneForm').addEventListener('submit',async e=>{
    e.preventDefault();
    const phone=$('phone').value.trim().replace(/[\s().-]/g,'');
