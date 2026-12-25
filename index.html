@@ -127,7 +127,7 @@ function showHome(user,profile){const identity=profile?.display_name||user?.user
    const password=$('regPassword').value;
    const confirm=$('regConfirm').value;
    if(!name){message('phoneStatus','Enter your name.',true);return;}
-   if(!/^\\+8801[3-9]\\d{8}$/.test(phone)){message('phoneStatus','Enter a valid Bangladesh mobile number (01XXXXXXXXX).',true);return;}
+   if(!/^\+8801[3-9]\d{8}$/.test(phone)){message('phoneStatus','Enter a valid Bangladesh mobile number (01XXXXXXXXX).',true);return;}
    if(password.length<8){message('phoneStatus','Password must be at least 8 characters.',true);return;}
    if(password!==confirm){message('phoneStatus','The passwords do not match.',true);return;}
    $('createAccount').disabled=true;message('phoneStatus','Creating your account…');
