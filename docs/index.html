@@ -35,7 +35,7 @@ body{display:block;padding:0;background:#f3f5fa;color:#202431;min-height:100svh}
 @keyframes homeBannerScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){.banner-track{animation:none}}
 
-</style>
+\n.agency-list,.live-host-list{display:grid;gap:10px}.agency-card,.live-host-card{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e5e9ef;border-radius:18px;padding:11px 13px;box-shadow:0 3px 12px #24334a0a;color:#27313d}.agency-card img,.live-host-card img{width:54px;height:54px;flex:none;border-radius:50%;object-fit:cover;background:#e9edf2}.agency-card .agency-info,.live-host-card .live-info{min-width:0;flex:1}.agency-card strong,.live-host-card strong{display:block;font-size:14px}.agency-meta,.live-meta{font-size:11px;color:#68717e;margin-top:5px;line-height:1.45}.agency-diamond{color:#c18a18;font-weight:750}.live-pill{background:#e83270;color:#fff;border-radius:20px;padding:5px 9px;font-size:10px;font-weight:800}.agency-list:empty,.live-host-list:empty{display:none}\n</style>
 </head>
 <body><main>
 <section class="card" id="choice">
@@ -90,8 +90,8 @@ body{display:block;padding:0;background:#f3f5fa;color:#202431;min-height:100svh}
   <h3 class="section-title">Explore Live</h3>
   <div class="filter-row" id="homeFilters"><button class="filter-chip active" data-filter="all">All</button><button class="filter-chip" data-filter="video">Video</button><button class="filter-chip" data-filter="audio">Audio</button><button class="filter-chip" data-filter="following">Following</button></div>
   
-  <h3 class="section-title" id="topAgencyHeading">Top Agency</h3><div class="agency-placeholder"><div><strong>Agency Information</strong><div style="font-size:11px;color:#e6ffff;margin-top:4px">Agency data will appear here when connected</div></div><span style="font-size:22px">♛</span></div>
-  <div id="homeFeed" class="hidden" aria-hidden="true"></div><h3 class="section-title" id="liveHostsHeading">Live Hosts</h3><div class="empty-state" id="liveEmpty">এখনো কোনো হোস্ট লাইভে নেই। লাইভ চালু হলে এখানে দেখা যাবে।</div>
+  <h3 class="section-title" id="topAgencyHeading">Top Agency</h3><div id="topAgencyList" class="agency-list"></div>
+  <div id="homeFeed" class="hidden" aria-hidden="true"></div><h3 class="section-title" id="liveHostsHeading">Live Hosts</h3><div id="liveHostsList" class="live-host-list"></div>
  </div>
  <div class="home-view" id="viewAudio"><h2 class="section-title">Audio Live</h2><div class="view-panel"><strong>Audio rooms</strong><p>এখনো কোনো অডিও রুম যুক্ত হয়নি।</p></div></div>
  <div class="home-view" id="viewVideo"><h2 class="section-title">Video Live</h2><div class="view-panel"><strong>Video rooms</strong><p>এখনো কোনো ভিডিও রুম যুক্ত হয়নি।</p></div></div><div class="home-view" id="viewChats"><h2 class="section-title">Chats</h2><div class="view-panel"><strong>Messages</strong><p>চ্যাট সিস্টেম সংযুক্ত হলে এখানে কথোপকথন দেখা যাবে।</p></div></div>
@@ -142,7 +142,32 @@ body{display:block;padding:0;background:#f3f5fa;color:#202431;min-height:100svh}
  if(!data){editingProfile=false;$('profileName').value=user.user_metadata?.full_name||'';$('profileUsername').value='';$('profileBio').value='';$('profileGender').value='';$('profileCountry').value='';selectedAvatar=null;$('avatarFile').required=true;$('avatarPreview').textContent='＋';$('saveProfile').textContent='Save profile & continue';show(profileSetup);return;}
  showHome(user,data);
 }
-function showHome(user,profile){currentProfile=profile;const identity=profile?.display_name||user?.user_metadata?.full_name||'Tia Live Member';const handle=profile?.username&&!/^[0-9]{3,8}$/.test(profile.username)?'@'+profile.username:'';const about=profile?.bio&&!/^[0-9]{3,8}$/.test(profile.bio)?profile.bio:'—';loadHomeBanners();checkOwnerAccess();$('homeProfileName').textContent=identity;$('homeProfileUsername').textContent=handle;$('homeProfileBio').textContent=about;$('homeAvatar').src=profile?.avatar_url||'';$('profileShortId').textContent=(profile?.username||'').replace(/[^a-z0-9]/gi,'').slice(0,8).toUpperCase()||'—';$('profileIdentity').textContent=[profile?.gender==='male'?'Male':profile?.gender==='female'?'Female':profile?.gender==='prefer_not_to_say'?'Prefer not to say':'',profile?.country||'',about==='—'?'':about].filter(Boolean).join(' · ')||'Tia Live member';$('profileCover')?.style.setProperty('backgroundImage',profile?.cover_url?'url("'+profile.cover_url+'")':'none');show(homePage);loadSocial(user,profile);}
+async function loadHomeCommunity(){
+ const agenciesEl=$('topAgencyList'),hostsEl=$('liveHostsList');if(!agenciesEl||!hostsEl)return;
+ try{
+  const [agenciesRes,liveRes]=await Promise.all([
+   supabase.from('agencies').select('id,agency_id,name,owner_id,diamond_balance,created_at,owner:profiles!agencies_owner_id_fkey(id,display_name,username,avatar_url)').eq('is_active',true).order('diamond_balance',{ascending:false}).limit(12),
+   supabase.from('live_sessions').select('id,host_id,agency_id,live_type,title,viewer_count,diamond_total,started_at,host:profiles!live_sessions_host_id_fkey(id,display_name,username,avatar_url)').eq('status','live').order('started_at',{ascending:false}).limit(30)
+  ]);
+  if(agenciesRes.error)throw agenciesRes.error;if(liveRes.error)throw liveRes.error;
+  const agencies=agenciesRes.data||[],live=liveRes.data||[];
+  const ids=agencies.map(a=>a.id);let memberRows=[];
+  if(ids.length){const mr=await supabase.from('agency_members').select('agency_id,user_id').in('agency_id',ids).eq('is_active',true);if(mr.error)throw mr.error;memberRows=mr.data||[];}
+  const counts=new Map();memberRows.forEach(m=>counts.set(m.agency_id,(counts.get(m.agency_id)||0)+1));
+  agenciesEl.replaceChildren(...agencies.map(a=>{
+   const card=node('article','agency-card'),img=node('img');img.alt='Agency owner';img.src=a.owner?.avatar_url||'';
+   const info=node('div','agency-info');info.append(node('strong','',a.name),node('div','agency-meta','Agency ID: '+a.agency_id+' · Owner: '+(a.owner?.display_name||'Tia Live member')));
+   info.append(node('div','agency-meta','💎 '+Number(a.diamond_balance||0).toLocaleString()+' · '+(counts.get(a.id)||0)+' Hosts'));
+   card.append(img,info);return card;
+  }));
+  hostsEl.replaceChildren(...live.map(s=>{
+   const card=node('article','live-host-card'),img=node('img');img.alt='Host profile';img.src=s.host?.avatar_url||'';
+   const info=node('div','live-info');info.append(node('strong','',s.host?.display_name||'Tia Live Host'),node('div','live-meta',(s.live_type==='audio'?'Audio Live':'Video Live')+(s.title?' · '+s.title:'')+' · '+Number(s.viewer_count||0)+' viewers'));
+   const pill=node('span','live-pill','LIVE');card.append(img,info,pill);return card;
+  }));
+ }catch(err){console.warn('Tia Live home community data unavailable',err);}
+}
+function showHome(user,profile){currentProfile=profile;const identity=profile?.display_name||user?.user_metadata?.full_name||'Tia Live Member';const handle=profile?.username&&!/^[0-9]{3,8}$/.test(profile.username)?'@'+profile.username:'';const about=profile?.bio&&!/^[0-9]{3,8}$/.test(profile.bio)?profile.bio:'—';loadHomeBanners();loadHomeCommunity();checkOwnerAccess();$('homeProfileName').textContent=identity;$('homeProfileUsername').textContent=handle;$('homeProfileBio').textContent=about;$('homeAvatar').src=profile?.avatar_url||'';$('profileShortId').textContent=(profile?.username||'').replace(/[^a-z0-9]/gi,'').slice(0,8).toUpperCase()||'—';$('profileIdentity').textContent=[profile?.gender==='male'?'Male':profile?.gender==='female'?'Female':profile?.gender==='prefer_not_to_say'?'Prefer not to say':'',profile?.country||'',about==='—'?'':about].filter(Boolean).join(' · ')||'Tia Live member';$('profileCover')?.style.setProperty('backgroundImage',profile?.cover_url?'url("'+profile.cover_url+'")':'none');show(homePage);loadSocial(user,profile);}
 
  async function checkOwnerAccess(){
    const btn=$('ownerPanelBtn');if(!btn||!activeUser)return;
