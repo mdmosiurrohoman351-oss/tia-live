@@ -22,13 +22,10 @@ button.secondary{background:#eef2f6;color:#334155}button.danger{background:#ffe9
 <div class="top"><div><h1>Tia Live Owner Panel</h1><div class="muted">শুধু ব্যানার পরিচালনা</div></div><a class="back" href="./index.html">← Home</a></div>
 <section class="panel hidden" id="denied"><strong>Owner access নেই</strong><p class="muted">এই অ্যাকাউন্টে Owner অনুমতি পাওয়া যায়নি।</p><button id="backLogin" class="secondary">Home / Login</button></section>
 <div id="ownerContent" class="hidden">
-<section class="panel"><h2 style="font-size:17px;margin:0">নতুন ব্যানার যোগ করুন</h2>
+<section class="panel"><h2 style="font-size:17px;margin:0">ব্যানারের ছবি যোগ করুন</h2>
 <form id="bannerForm">
-<label for="bannerTitle">ব্যানারের শিরোনাম</label><input id="bannerTitle" maxlength="90" placeholder="যেমন: Welcome to Tia Live">
-<label for="bannerImage">ব্যানার ছবি</label><input id="bannerImage" type="file" accept="image/jpeg,image/png,image/webp" required>
-<label for="bannerLink">চাপ দিলে যে লিংক খুলবে (ঐচ্ছিক)</label><input id="bannerLink" type="url" placeholder="https://example.com">
-<label for="bannerOrder">ক্রম (ছোট সংখ্যা আগে)</label><input id="bannerOrder" type="number" value="0" step="1">
-<div class="actions"><button id="saveBanner" type="submit">ছবি আপলোড ও ব্যানার যোগ</button></div>
+<label for="bannerImage">ছবি নির্বাচন করুন</label><input id="bannerImage" type="file" accept="image/jpeg,image/png,image/webp" required>
+<div class="actions"><button id="saveBanner" type="submit">ছবি সেভ করুন</button></div>
 <p class="status" id="formStatus" role="status"></p></form></section>
 <section class="panel"><h2 style="font-size:17px;margin:0 0 8px">ব্যানার তালিকা</h2><div id="bannerList" class="muted">লোড হচ্ছে…</div><p class="status" id="listStatus" role="status"></p></section>
 </div>
@@ -51,7 +48,7 @@ async function init(){
 }
 async function load(){
  const root=$('bannerList');root.textContent='লোড হচ্ছে…';
- const {data,error}=await db.from('home_banners').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false});
+ const {data,error}=await db.from('home_banners').select('*').order('created_at',{ascending:false});
  if(error){root.textContent='ব্যানার লোড করা যায়নি।';status('listStatus',error.message,true);return;}
  root.replaceChildren();
  if(!data.length){root.textContent='এখনো কোনো ব্যানার যোগ করা হয়নি।';return;}
@@ -59,17 +56,14 @@ async function load(){
   const row=document.createElement('div');row.className='banner';
   const img=document.createElement('img');img.src=item.image_url;img.alt=item.title||'Banner';
   const info=document.createElement('div');info.className='banner-info';
-  const title=document.createElement('strong');title.textContent=item.title||'শিরোনাম নেই';
-  const meta=document.createElement('small');meta.textContent=(item.is_active?'সক্রিয়':'বন্ধ')+' · ক্রম '+item.sort_order;
-  info.append(title,meta);
+  const meta=document.createElement('small');meta.textContent=item.is_active?'সক্রিয়':'বন্ধ';
+  info.append(meta);
   const actions=document.createElement('div');actions.className='banner-actions';
   const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=item.is_active?'বন্ধ করুন':'চালু করুন';
   toggle.onclick=async()=>{const {error}=await db.from('home_banners').update({is_active:!item.is_active,updated_at:new Date().toISOString()}).eq('id',item.id);if(error)status('listStatus',error.message,true);else{status('listStatus','ব্যানারের অবস্থা পরিবর্তন হয়েছে।');await load();}};
-  const edit=document.createElement('button');edit.className='secondary';edit.textContent='সম্পাদনা';
-  edit.onclick=async()=>{const title=prompt('ব্যানারের শিরোনাম',item.title||'');if(title===null)return;const target=prompt('লিংক (না থাকলে ফাঁকা রাখুন)',item.target_url||'');if(target===null)return;const order=prompt('ক্রম সংখ্যা',String(item.sort_order));if(order===null)return;const {error}=await db.from('home_banners').update({title:title.trim(),target_url:target.trim()||null,sort_order:Number(order)||0,updated_at:new Date().toISOString()}).eq('id',item.id);if(error)status('listStatus',error.message,true);else{status('listStatus','ব্যানার আপডেট হয়েছে।');await load();}};
   const del=document.createElement('button');del.className='danger';del.textContent='মুছুন';
   del.onclick=async()=>{if(!confirm('এই ব্যানারটি মুছে ফেলবেন?'))return;const {error}=await db.from('home_banners').delete().eq('id',item.id);if(error){status('listStatus',error.message,true);return;}try{const path=new URL(item.image_url).pathname.split('/tia-live-banners/')[1];if(path)await db.storage.from('tia-live-banners').remove([decodeURIComponent(path)]);}catch(e){}status('listStatus','ব্যানার মুছে ফেলা হয়েছে।');await load();};
-  actions.append(toggle,edit,del);info.append(actions);row.append(img,info);root.append(row);
+  actions.append(toggle,del);info.append(actions);row.append(img,info);root.append(row);
  });
 }
 $('bannerForm').addEventListener('submit',async e=>{
@@ -84,9 +78,9 @@ $('bannerForm').addEventListener('submit',async e=>{
   if(uploadError)throw uploadError;
   const {data:{publicUrl}}=db.storage.from('tia-live-banners').getPublicUrl(path);
   const {data:{user}}=await db.auth.getUser();
-  const {error}=await db.from('home_banners').insert({title:$('bannerTitle').value.trim(),image_url:publicUrl,target_url:target||null,sort_order:Number($('bannerOrder').value)||0,created_by:user.id});
+  const {error}=await db.from('home_banners').insert({title:'',image_url:publicUrl,target_url:null,sort_order:0,created_by:user.id});
   if(error){await db.storage.from('tia-live-banners').remove([path]);throw error;}
-  $('bannerForm').reset();$('bannerOrder').value='0';status('formStatus','ব্যানার যোগ হয়েছে।');await load();
+  $('bannerForm').reset();status('formStatus','ব্যানারের ছবি সেভ হয়েছে।');await load();
  }catch(err){status('formStatus',err.message||'ব্যানার যোগ করা যায়নি।',true);}
  finally{$('saveBanner').disabled=false;}
 });
