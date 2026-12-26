@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="bn">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f3f5fa"><title>Tia Live — Owner Panel</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5fa;color:#202431;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+main{width:min(100%,520px);margin:auto;padding:18px 15px 40px}.top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+h1{font-size:22px;margin:0;color:#187f86}.muted{color:#68717e;font-size:13px}
+.panel{background:#fff;border:1px solid #e3e7ed;border-radius:20px;padding:17px;margin:13px 0;box-shadow:0 4px 14px #24334a0a}
+label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}
+input{width:100%;height:48px;border:1px solid #dce2ea;border-radius:12px;padding:0 12px;font:inherit;background:#fff;color:#202431}
+input[type=file]{height:auto;padding:12px}
+button{border:0;border-radius:12px;padding:12px 15px;font-weight:750;font-size:14px;background:#27a4aa;color:#fff;cursor:pointer}
+button.secondary{background:#eef2f6;color:#334155}button.danger{background:#ffe9ed;color:#bd294c}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.status{font-size:13px;line-height:1.5;color:#167d54;min-height:20px}.status.error{color:#c12b50}
+.banner{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f4}.banner:last-child{border:0}.banner img{width:104px;height:68px;border-radius:10px;object-fit:cover;background:#eef1f5}.banner-info{min-width:0;flex:1}.banner-info strong{display:block;font-size:14px;overflow-wrap:anywhere}.banner-info small{color:#78818d;font-size:11px;display:block;overflow-wrap:anywhere}.banner-actions{display:flex;gap:6px;margin-top:7px}.banner-actions button{padding:7px 10px;font-size:12px}
+.hidden{display:none!important}.back{color:#1b7d83;text-decoration:none;font-size:13px;font-weight:700}
+</style>
+</head>
+<body><main>
+<div class="top"><div><h1>Tia Live Owner Panel</h1><div class="muted">শুধু ব্যানার পরিচালনা</div></div><a class="back" href="./index.html">← Home</a></div>
+<section class="panel hidden" id="denied"><strong>Owner access নেই</strong><p class="muted">এই অ্যাকাউন্টে Owner অনুমতি পাওয়া যায়নি।</p><button id="backLogin" class="secondary">Home / Login</button></section>
+<div id="ownerContent" class="hidden">
+<section class="panel"><h2 style="font-size:17px;margin:0">নতুন ব্যানার যোগ করুন</h2>
+<form id="bannerForm">
+<label for="bannerTitle">ব্যানারের শিরোনাম</label><input id="bannerTitle" maxlength="90" placeholder="যেমন: Welcome to Tia Live">
+<label for="bannerImage">ব্যানার ছবি</label><input id="bannerImage" type="file" accept="image/jpeg,image/png,image/webp" required>
+<label for="bannerLink">চাপ দিলে যে লিংক খুলবে (ঐচ্ছিক)</label><input id="bannerLink" type="url" placeholder="https://example.com">
+<label for="bannerOrder">ক্রম (ছোট সংখ্যা আগে)</label><input id="bannerOrder" type="number" value="0" step="1">
+<div class="actions"><button id="saveBanner" type="submit">ছবি আপলোড ও ব্যানার যোগ</button></div>
+<p class="status" id="formStatus" role="status"></p></form></section>
+<section class="panel"><h2 style="font-size:17px;margin:0 0 8px">ব্যানার তালিকা</h2><div id="bannerList" class="muted">লোড হচ্ছে…</div><p class="status" id="listStatus" role="status"></p></section>
+</div>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.min.js"></script>
+<script>
+(()=>{'use strict';
+const URL='https://jpcwfhddskexfirhiwci.supabase.co';
+const KEY='sb_publishable_xIh3X8uMvOt4HnEBoUVq0A_D57nYXRu';
+const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}});
+const $=id=>document.getElementById(id);
+function status(id,msg,error=false){const e=$(id);e.textContent=msg;e.classList.toggle('error',error);}
+$('backLogin').onclick=()=>location.href='./index.html';
+async function init(){
+ const {data:{session}}=await db.auth.getSession();
+ if(!session){$('denied').classList.remove('hidden');return;}
+ const {data:allowed,error}=await db.rpc('is_tia_live_owner');
+ if(error||allowed!==true){$('denied').classList.remove('hidden');return;}
+ $('ownerContent').classList.remove('hidden');await load();
+}
+async function load(){
+ const root=$('bannerList');root.textContent='লোড হচ্ছে…';
+ const {data,error}=await db.from('home_banners').select('*').order('sort_order',{ascending:true}).order('created_at',{ascending:false});
+ if(error){root.textContent='ব্যানার লোড করা যায়নি।';status('listStatus',error.message,true);return;}
+ root.replaceChildren();
+ if(!data.length){root.textContent='এখনো কোনো ব্যানার যোগ করা হয়নি।';return;}
+ data.forEach(item=>{
+  const row=document.createElement('div');row.className='banner';
+  const img=document.createElement('img');img.src=item.image_url;img.alt=item.title||'Banner';
+  const info=document.createElement('div');info.className='banner-info';
+  const title=document.createElement('strong');title.textContent=item.title||'শিরোনাম নেই';
+  const meta=document.createElement('small');meta.textContent=(item.is_active?'সক্রিয়':'বন্ধ')+' · ক্রম '+item.sort_order;
+  info.append(title,meta);
+  const actions=document.createElement('div');actions.className='banner-actions';
+  const toggle=document.createElement('button');toggle.className='secondary';toggle.textContent=item.is_active?'বন্ধ করুন':'চালু করুন';
+  toggle.onclick=async()=>{const {error}=await db.from('home_banners').update({is_active:!item.is_active,updated_at:new Date().toISOString()}).eq('id',item.id);if(error)status('listStatus',error.message,true);else{status('listStatus','ব্যানারের অবস্থা পরিবর্তন হয়েছে।');await load();}};
+  const edit=document.createElement('button');edit.className='secondary';edit.textContent='সম্পাদনা';
+  edit.onclick=async()=>{const title=prompt('ব্যানারের শিরোনাম',item.title||'');if(title===null)return;const target=prompt('লিংক (না থাকলে ফাঁকা রাখুন)',item.target_url||'');if(target===null)return;const order=prompt('ক্রম সংখ্যা',String(item.sort_order));if(order===null)return;const {error}=await db.from('home_banners').update({title:title.trim(),target_url:target.trim()||null,sort_order:Number(order)||0,updated_at:new Date().toISOString()}).eq('id',item.id);if(error)status('listStatus',error.message,true);else{status('listStatus','ব্যানার আপডেট হয়েছে।');await load();}};
+  const del=document.createElement('button');del.className='danger';del.textContent='মুছুন';
+  del.onclick=async()=>{if(!confirm('এই ব্যানারটি মুছে ফেলবেন?'))return;const {error}=await db.from('home_banners').delete().eq('id',item.id);if(error){status('listStatus',error.message,true);return;}try{const path=new URL(item.image_url).pathname.split('/tia-live-banners/')[1];if(path)await db.storage.from('tia-live-banners').remove([decodeURIComponent(path)]);}catch(e){}status('listStatus','ব্যানার মুছে ফেলা হয়েছে।');await load();};
+  actions.append(toggle,edit,del);info.append(actions);row.append(img,info);root.append(row);
+ });
+}
+$('bannerForm').addEventListener('submit',async e=>{
+ e.preventDefault();const file=$('bannerImage').files[0];if(!file)return;
+ if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){status('formStatus','JPG, PNG বা WEBP ছবি ৮ MB-এর মধ্যে দিন।',true);return;}
+ let target=$('bannerLink').value.trim();if(target&&!/^https:\/\//i.test(target)){status('formStatus','লিংকটি https:// দিয়ে শুরু হতে হবে।',true);return;}
+ $('saveBanner').disabled=true;status('formStatus','ছবি আপলোড হচ্ছে…');
+ try{
+  const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
+  const path=crypto.randomUUID()+'.'+ext;
+  const {error:uploadError}=await db.storage.from('tia-live-banners').upload(path,file,{contentType:file.type,upsert:false});
+  if(uploadError)throw uploadError;
+  const {data:{publicUrl}}=db.storage.from('tia-live-banners').getPublicUrl(path);
+  const {data:{user}}=await db.auth.getUser();
+  const {error}=await db.from('home_banners').insert({title:$('bannerTitle').value.trim(),image_url:publicUrl,target_url:target||null,sort_order:Number($('bannerOrder').value)||0,created_by:user.id});
+  if(error){await db.storage.from('tia-live-banners').remove([path]);throw error;}
+  $('bannerForm').reset();$('bannerOrder').value='0';status('formStatus','ব্যানার যোগ হয়েছে।');await load();
+ }catch(err){status('formStatus',err.message||'ব্যানার যোগ করা যায়নি।',true);}
+ finally{$('saveBanner').disabled=false;}
+});
+init().catch(e=>{status('listStatus',e.message,true);$('denied').classList.remove('hidden');});
+})();
+</script></body></html>
