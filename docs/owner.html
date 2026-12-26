@@ -16,12 +16,24 @@ button.secondary{background:#eef2f6;color:#334155}button.danger{background:#ffe9
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.status{font-size:13px;line-height:1.5;color:#167d54;min-height:20px}.status.error{color:#c12b50}
 .banner{display:flex;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid #edf0f4}.banner:last-child{border:0}.banner img{width:104px;height:68px;border-radius:10px;object-fit:cover;background:#eef1f5}.banner-info{min-width:0;flex:1}.banner-info strong{display:block;font-size:14px;overflow-wrap:anywhere}.banner-info small{color:#78818d;font-size:11px;display:block;overflow-wrap:anywhere}.banner-actions{display:flex;gap:6px;margin-top:7px}.banner-actions button{padding:7px 10px;font-size:12px}
 .hidden{display:none!important}.back{color:#1b7d83;text-decoration:none;font-size:13px;font-weight:700}
+
+.metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}.metric{background:#19162b;border:1px solid #39304f;border-radius:15px;padding:14px;color:#fff}.metric small{display:block;color:#b9b0ca;font-size:12px}.metric strong{display:block;font-size:24px;margin-top:5px;color:#f4d58a}.dark-panel{background:#171427;border:1px solid #39304f;border-radius:18px;padding:15px;margin:12px 0;color:#fff}.dark-panel h2{font-size:16px;margin:0 0 10px}.data-row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #302a42;font-size:13px}.data-row:last-child{border:0}.data-row small{display:block;color:#b9b0ca}.top h1{color:#f2cf7d}.back{color:#f2cf7d}
 </style>
 </head>
 <body><main>
 <div class="top"><div><h1>Tia Live Owner Panel</h1><div class="muted">শুধু ব্যানার পরিচালনা</div></div><a class="back" href="./index.html">← Home</a></div>
 <section class="panel hidden" id="denied"><strong>Owner access নেই</strong><p class="muted">এই অ্যাকাউন্টে Owner অনুমতি পাওয়া যায়নি।</p><button id="backLogin" class="secondary">Home / Login</button></section>
 <div id="ownerContent" class="hidden">
+<section class="metrics">
+ <div class="metric"><small>মোট নিবন্ধিত ইউজার</small><strong id="statUsers">—</strong></div>
+ <div class="metric"><small>চলমান Live Room</small><strong id="statLive">—</strong></div>
+ <div class="metric"><small>সক্রিয় Agency</small><strong id="statAgencies">—</strong></div>
+ <div class="metric"><small>আপনার Owner ID</small><strong id="statOwner">—</strong></div>
+</section>
+<section class="dark-panel"><h2>সাম্প্রতিক ব্যবহারকারী</h2><div id="userList" class="muted">লোড হচ্ছে…</div></section>
+<section class="dark-panel"><h2>চলমান Live Room</h2><div id="liveList" class="muted">লোড হচ্ছে…</div></section>
+<section class="dark-panel"><h2>Agency তালিকা</h2><div id="agencyList" class="muted">লোড হচ্ছে…</div></section>
+
 <section class="panel"><h2 style="font-size:17px;margin:0">ব্যানারের ছবি যোগ করুন</h2>
 <form id="bannerForm">
 <label for="bannerImage">ছবি নির্বাচন করুন</label><input id="bannerImage" type="file" accept="image/jpeg,image/png,image/webp" required>
@@ -39,12 +51,32 @@ const db=window.supabase.createClient(URL,KEY,{auth:{persistSession:true,autoRef
 const $=id=>document.getElementById(id);
 function status(id,msg,error=false){const e=$(id);e.textContent=msg;e.classList.toggle('error',error);}
 $('backLogin').onclick=()=>location.href='./index.html';
+async function loadDashboard(){
+ const [users,live,agencies,me]=await Promise.all([
+  db.from('profiles').select('id,user_id,display_name,created_at').order('created_at',{ascending:false}).limit(10),
+  db.from('live_sessions').select('id,host_id,live_type,title,viewer_count,started_at').eq('status','live').order('started_at',{ascending:false}).limit(20),
+  db.from('agencies').select('id,agency_id,name,is_active,owner_id').eq('is_active',true).order('created_at',{ascending:false}).limit(20),
+  db.auth.getUser()
+ ]);
+ if(users.error)throw users.error;if(live.error)throw live.error;if(agencies.error)throw agencies.error;
+ $('statUsers').textContent=users.data.length===10?'10+':String(users.data.length);
+ $('statLive').textContent=String(live.data.length);
+ $('statAgencies').textContent=String(agencies.data.length);
+ const uid=me.data.user?.id;
+ const mine=users.data.find(x=>x.id===uid);
+ if(mine){$('statOwner').textContent=String(mine.user_id);}
+ else{$('statOwner').textContent='Owner';}
+ const fill=(id,rows,empty,render)=>{const root=$(id);root.replaceChildren();if(!rows.length){root.textContent=empty;return;}rows.forEach(item=>{const row=document.createElement('div');row.className='data-row';render(row,item);root.append(row);});};
+ fill('userList',users.data,'এখনো কোনো ব্যবহারকারী নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=x.display_name||'নাম নেই';const sm=document.createElement('small');sm.textContent='ID: '+x.user_id;a.append(b,sm);const date=document.createElement('span');date.textContent=new Date(x.created_at).toLocaleDateString();row.append(a,date);});
+ fill('liveList',live.data,'এখন কোনো Live Room চালু নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=(x.live_type||'').toUpperCase()+' LIVE';const sm=document.createElement('small');sm.textContent=x.title||'শিরোনাম নেই';a.append(b,sm);const n=document.createElement('span');n.textContent=(x.viewer_count||0)+' viewers';row.append(a,n);});
+ fill('agencyList',agencies.data,'এখন কোনো সক্রিয় Agency নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=x.name;a.append(b);const n=document.createElement('span');n.textContent='Agency ID: '+x.agency_id;row.append(a,n);});
+}
 async function init(){
  const {data:{session}}=await db.auth.getSession();
  if(!session){$('denied').classList.remove('hidden');return;}
  const {data:allowed,error}=await db.rpc('is_tia_live_owner');
  if(error||allowed!==true){$('denied').classList.remove('hidden');return;}
- $('ownerContent').classList.remove('hidden');await load();
+ $('ownerContent').classList.remove('hidden');await loadDashboard();await load();
 }
 async function load(){
  const root=$('bannerList');root.textContent='লোড হচ্ছে…';
