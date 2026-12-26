@@ -69,7 +69,6 @@ async function load(){
 $('bannerForm').addEventListener('submit',async e=>{
  e.preventDefault();const file=$('bannerImage').files[0];if(!file)return;
  if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>8*1024*1024){status('formStatus','JPG, PNG বা WEBP ছবি ৮ MB-এর মধ্যে দিন।',true);return;}
- let target=$('bannerLink').value.trim();if(target&&!/^https:\/\//i.test(target)){status('formStatus','লিংকটি https:// দিয়ে শুরু হতে হবে।',true);return;}
  $('saveBanner').disabled=true;status('formStatus','ছবি আপলোড হচ্ছে…');
  try{
   const ext=file.type==='image/png'?'png':file.type==='image/webp'?'webp':'jpg';
