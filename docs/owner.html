@@ -91,11 +91,11 @@ async function searchUsers(){
    const actions=document.createElement('div');actions.style.display='flex';actions.style.flexWrap='wrap';actions.style.gap='5px';
    if(!u.is_suspended){
     const suspend=document.createElement('button');suspend.className='danger';suspend.textContent='Suspend';
-    suspend.onclick=async()=>{const reason=prompt('Suspension-এর কারণ লিখুন:');if(reason===null)return;try{const {error}=await db.rpc('owner_set_user_suspension',{p_user_id:u.auth_id,p_suspended:true,p_reason:reason});if(error)throw error;status('userStatus','ব্যবহারকারী Suspend তালিকায় যোগ হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
+    suspend.onclick=async()=>{const reason=prompt('Suspension-এর কারণ লিখুন:');if(reason===null)return;try{const {data,error}=await db.functions.invoke('owner-user-control',{body:{user_id:u.auth_id,suspended:true,reason}});if(error)throw error;if(data?.error)throw new Error(data.error);status('userStatus','ব্যবহারকারী Suspend তালিকায় যোগ হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
     actions.append(suspend);
    }else{
     const restore=document.createElement('button');restore.className='secondary';restore.textContent='Restore';
-    restore.onclick=async()=>{try{const {error}=await db.rpc('owner_set_user_suspension',{p_user_id:u.auth_id,p_suspended:false,p_reason:null});if(error)throw error;status('userStatus','Suspension তুলে নেওয়া হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
+    restore.onclick=async()=>{try{const {data,error}=await db.functions.invoke('owner-user-control',{body:{user_id:u.auth_id,suspended:false}});if(error)throw error;if(data?.error)throw new Error(data.error);status('userStatus','Suspension তুলে নেওয়া হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
     actions.append(restore);
    }
    if(u.staff_role!=='admin'){
