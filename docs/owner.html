@@ -30,7 +30,13 @@ button.secondary{background:#eef2f6;color:#334155}button.danger{background:#ffe9
  <div class="metric"><small>সক্রিয় Agency</small><strong id="statAgencies">—</strong></div>
  <div class="metric"><small>আপনার Owner ID</small><strong id="statOwner">—</strong></div>
 </section>
-<section class="dark-panel"><h2>সাম্প্রতিক ব্যবহারকারী</h2><div id="userList" class="muted">লোড হচ্ছে…</div></section>
+<section class="dark-panel">
+ <h2>ব্যবহারকারী পরিচালনা</h2>
+ <input id="userSearch" type="search" placeholder="নাম, Username বা ID দিয়ে খুঁজুন" autocomplete="off">
+ <div id="userList" class="muted">লোড হচ্ছে…</div>
+ <p class="status" id="userStatus" role="status"></p>
+</section>
+
 <section class="dark-panel"><h2>চলমান Live Room</h2><div id="liveList" class="muted">লোড হচ্ছে…</div></section>
 <section class="dark-panel"><h2>Agency তালিকা</h2><div id="agencyList" class="muted">লোড হচ্ছে…</div></section>
 
@@ -65,10 +71,53 @@ async function loadDashboard(){
  const {data:ownerId}=await db.from('profiles').select('user_id').eq('id',me.data.user?.id||'00000000-0000-0000-0000-000000000000').maybeSingle();
  $('statOwner').textContent=String(ownerId?.user_id??'Owner');
  const fill=(id,rows,empty,render)=>{const root=$(id);root.replaceChildren();if(!rows.length){root.textContent=empty;return;}rows.forEach(item=>{const row=document.createElement('div');row.className='data-row';render(row,item);root.append(row);});};
- fill('userList',users.data,'এখনো কোনো ব্যবহারকারী নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=x.display_name||'নাম নেই';const sm=document.createElement('small');sm.textContent='ID: '+x.user_id;a.append(b,sm);const date=document.createElement('span');date.textContent=new Date(x.created_at).toLocaleDateString();row.append(a,date);});
  fill('liveList',live.data,'এখন কোনো Live Room চালু নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=(x.live_type||'').toUpperCase()+' LIVE';const sm=document.createElement('small');sm.textContent=x.title||'শিরোনাম নেই';a.append(b,sm);const n=document.createElement('span');n.textContent=(x.viewer_count||0)+' viewers';row.append(a,n);});
  fill('agencyList',agencies.data,'এখন কোনো সক্রিয় Agency নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=x.name;a.append(b);const n=document.createElement('span');n.textContent='Agency ID: '+x.agency_id;row.append(a,n);});
+ await searchUsers();
 }
+let userSearchTimer;
+async function searchUsers(){
+ const root=$('userList');root.textContent='খোঁজা হচ্ছে…';
+ try{
+  const {data,error}=await db.rpc('owner_search_users',{p_search:$('userSearch').value.trim()});
+  if(error)throw error;
+  root.replaceChildren();
+  if(!data?.length){root.textContent='কোনো ব্যবহারকারী পাওয়া যায়নি।';return;}
+  data.forEach(u=>{
+   const row=document.createElement('div');row.className='data-row';row.style.alignItems='center';
+   const info=document.createElement('div');const name=document.createElement('strong');name.textContent=u.display_name||'নাম নেই';
+   const meta=document.createElement('small');meta.textContent='ID: '+u.user_id+' · '+(u.username||'No username')+' · '+(u.staff_role||'User')+' · '+(u.is_suspended?'Suspended':'Active');
+   info.append(name,meta);
+   const actions=document.createElement('div');actions.style.display='flex';actions.style.flexWrap='wrap';actions.style.gap='5px';
+   if(!u.is_suspended){
+    const suspend=document.createElement('button');suspend.className='danger';suspend.textContent='Suspend';
+    suspend.onclick=async()=>{const reason=prompt('Suspension-এর কারণ লিখুন:');if(reason===null)return;try{const {error}=await db.rpc('owner_set_user_suspension',{p_user_id:u.auth_id,p_suspended:true,p_reason:reason});if(error)throw error;status('userStatus','ব্যবহারকারী Suspend তালিকায় যোগ হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
+    actions.append(suspend);
+   }else{
+    const restore=document.createElement('button');restore.className='secondary';restore.textContent='Restore';
+    restore.onclick=async()=>{try{const {error}=await db.rpc('owner_set_user_suspension',{p_user_id:u.auth_id,p_suspended:false,p_reason:null});if(error)throw error;status('userStatus','Suspension তুলে নেওয়া হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
+    actions.append(restore);
+   }
+   if(u.staff_role!=='admin'){
+    const admin=document.createElement('button');admin.textContent='Make Admin';
+    admin.onclick=async()=>{if(!confirm('এই ব্যবহারকারীকে Admin করবেন?'))return;try{const {error}=await db.rpc('owner_set_staff_role',{p_user_id:u.auth_id,p_role:'admin'});if(error)throw error;status('userStatus','Admin role দেওয়া হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
+    actions.append(admin);
+   }
+   if(u.staff_role!=='moderator'){
+    const mod=document.createElement('button');mod.className='secondary';mod.textContent='Moderator';
+    mod.onclick=async()=>{if(!confirm('এই ব্যবহারকারীকে Moderator করবেন?'))return;try{const {error}=await db.rpc('owner_set_staff_role',{p_user_id:u.auth_id,p_role:'moderator'});if(error)throw error;status('userStatus','Moderator role দেওয়া হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
+    actions.append(mod);
+   }
+   if(u.staff_role){
+    const revoke=document.createElement('button');revoke.className='danger';revoke.textContent='Remove Role';
+    revoke.onclick=async()=>{if(!confirm('এই staff role বাতিল করবেন?'))return;try{const {error}=await db.rpc('owner_set_staff_role',{p_user_id:u.auth_id,p_role:null});if(error)throw error;status('userStatus','Staff role বাতিল হয়েছে।');await searchUsers();}catch(e){status('userStatus',e.message,true);}};
+    actions.append(revoke);
+   }
+   row.append(info,actions);root.append(row);
+  });
+ }catch(e){root.textContent='ব্যবহারকারী তালিকা লোড হয়নি।';status('userStatus',e.message,true);}
+}
+$('userSearch').addEventListener('input',()=>{clearTimeout(userSearchTimer);userSearchTimer=setTimeout(searchUsers,300);});
 async function init(){
  const {data:{user},error:userError}=await db.auth.getUser();
  if(userError||!user){$('denied').classList.remove('hidden');return;}
