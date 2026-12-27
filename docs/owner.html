@@ -89,7 +89,7 @@ button.secondary{background:#eef2f6;color:#334155}button.danger{background:#ffe9
 </section>
 <section class="dark-panel">
  <h2>Owner Audit Log</h2><div id="auditList" class="muted">লোড হচ্ছে…</div>
-</section>
+</section><section class="dark-panel"><h2>Staff Permission</h2><p class="muted">Admin/Moderator নিজের দায়িত্ব ছাড়তে চাইলে এই বাটন ব্যবহার করতে পারবে।</p><button id="staffRevokeSelf" class="danger">Return My Staff Role</button><p class="status" id="staffStatus" role="status"></p></section>
 <section class="panel"><h2 style="font-size:17px;margin:0">ব্যানারের ছবি যোগ করুন</h2>
 <form id="bannerForm">
 <label for="bannerImage">ছবি নির্বাচন করুন</label><input id="bannerImage" type="file" accept="image/jpeg,image/png,image/webp" required>
@@ -208,6 +208,8 @@ async function loadAnnouncements(){const {data,error}=await db.from('app_announc
 $('saveAnnouncement').onclick=async()=>{const title=$('announcementTitle').value.trim(),body=$('announcementBody').value.trim();if(!title||!body){status('announcementStatus','Title ও message লিখুন।',true);return;}try{const {error}=await db.rpc('owner_save_announcement',{p_id:null,p_title:title,p_body:body,p_active:true,p_start:new Date().toISOString(),p_end:null});if(error)throw error;$('announcementTitle').value='';$('announcementBody').value='';status('announcementStatus','Announcement প্রকাশ হয়েছে।');await loadAnnouncements();}catch(e){status('announcementStatus',e.message,true);}};
 async function loadReports(){const {data,error}=await db.from('user_reports').select('*').order('created_at',{ascending:false}).limit(50);const root=$('reportList');root.replaceChildren();if(error){root.textContent='Report list unavailable';return;}if(!data?.length){root.textContent='কোনো Report নেই।';return;}data.forEach(r=>{const row=document.createElement('div');row.className='data-row';const info=document.createElement('div');const b=document.createElement('strong');b.textContent=r.category+' · '+r.status;const sm=document.createElement('small');sm.textContent=r.details;info.append(b,sm);const btn=document.createElement('button');btn.className='secondary';btn.textContent='Resolve';btn.onclick=async()=>{const note=prompt('Moderator note:')||'';try{const {error}=await db.rpc('owner_set_report_status',{p_report_id:r.id,p_status:'resolved',p_note:note});if(error)throw error;await loadReports();}catch(e){alert(e.message);}};row.append(info,btn);root.append(row);});}
 async function loadAudit(){const {data,error}=await db.rpc('owner_list_audit_logs');const root=$('auditList');root.replaceChildren();if(error){root.textContent='Audit log unavailable';return;}if(!data?.length){root.textContent='এখনো কোনো Audit Log নেই।';return;}data.forEach(a=>{const row=document.createElement('div');row.className='data-row';row.textContent=a.action+' · '+new Date(a.created_at).toLocaleString();root.append(row);});}
+
+$('staffRevokeSelf').onclick=async()=>{if(!confirm('আপনার Admin/Moderator ক্ষমতা ফিরিয়ে দেবেন?'))return;try{const {error}=await db.rpc('staff_revoke_self');if(error)throw error;status('staffStatus','আপনার Staff Role ফিরিয়ে দেওয়া হয়েছে।');}catch(e){status('staffStatus',e.message,true);}};
 
 async function init(){
  const {data:{user},error:userError}=await db.auth.getUser();
