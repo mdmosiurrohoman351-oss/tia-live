@@ -52,7 +52,7 @@ button.secondary{background:#eef2f6;color:#334155}button.danger{background:#ffe9
  <label>Agency নাম</label><input id="agencyName" maxlength="80" placeholder="Agency name">
  <label>Agency Owner-এর User ID</label><input id="agencyOwner" type="number" min="1" placeholder="যেমন 101">
  <div class="actions"><button id="createAgency">Agency তৈরি করুন</button></div>
- <div id="agencyManageList" class="muted">লোড হচ্ছে…</div>
+ <label>Host যোগ করতে Agency নির্বাচন করুন</label><select id="agencySelect"></select><label>Host-এর User ID</label><input id="agencyHostUser" type="number" min="1" placeholder="User ID"><div class="actions"><button id="addAgencyHost">Host যোগ করুন</button></div><div id="agencyManageList" class="muted">লোড হচ্ছে…</div>
  <p class="status" id="agencyStatus" role="status"></p>
 </section>
 <section class="dark-panel">
@@ -121,7 +121,7 @@ async function loadDashboard(){
  const {data:ownerId}=await db.from('profiles').select('user_id').eq('id',me.data.user?.id||'00000000-0000-0000-0000-000000000000').maybeSingle();
  $('statOwner').textContent=String(ownerId?.user_id??'Owner');
  const fill=(id,rows,empty,render)=>{const root=$(id);root.replaceChildren();if(!rows.length){root.textContent=empty;return;}rows.forEach(item=>{const row=document.createElement('div');row.className='data-row';render(row,item);root.append(row);});};
- fill('liveList',live.data,'এখন কোনো Live Room চালু নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=(x.live_type||'').toUpperCase()+' LIVE';const sm=document.createElement('small');sm.textContent=x.title||'শিরোনাম নেই';a.append(b,sm);const n=document.createElement('span');n.textContent=(x.viewer_count||0)+' viewers';row.append(a,n);});
+ fill('liveList',live.data,'এখন কোনো Live Room চালু নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=(x.live_type||'').toUpperCase()+' LIVE';const sm=document.createElement('small');sm.textContent=x.title||'শিরোনাম নেই';a.append(b,sm);const n=document.createElement('span');n.textContent=(x.viewer_count||0)+' viewers';const close=document.createElement('button');close.className='danger';close.textContent='Close Room';close.onclick=async()=>{if(!confirm('এই Live Room বন্ধ করবেন?'))return;try{const {error}=await db.rpc('owner_close_live_session',{p_session_id:x.id});if(error)throw error;status('userStatus','Live Room বন্ধ হয়েছে।');await loadDashboard();}catch(e){status('userStatus',e.message,true);}};row.append(a,n,close);});
  fill('agencyList',agencies.data,'এখন কোনো সক্রিয় Agency নেই।',(row,x)=>{const a=document.createElement('div');const b=document.createElement('strong');b.textContent=x.name;a.append(b);const n=document.createElement('span');n.textContent='Agency ID: '+x.agency_id;row.append(a,n);});
  await searchUsers();
 }
@@ -170,7 +170,7 @@ async function searchUsers(){
 $('userSearch').addEventListener('input',()=>{clearTimeout(userSearchTimer);userSearchTimer=setTimeout(searchUsers,300);});
 
 async function loadManagement(){
- await Promise.all([loadWallets(),loadAgencyManagement(),loadGifts(),loadVips(),loadAnnouncements(),loadReports(),loadAudit()]);
+ await Promise.all([loadWallets(),loadAgencyChoices(),loadAgencyManagement(),loadGifts(),loadVips(),loadAnnouncements(),loadReports(),loadAudit()]);
 }
 async function loadWallets(){
  const {data,error}=await db.rpc('owner_search_wallets',{p_search:$('walletSearch').value.trim()});
@@ -186,6 +186,12 @@ async function loadWallets(){
  });
 }
 let walletTimer; $('walletSearch').addEventListener('input',()=>{clearTimeout(walletTimer);walletTimer=setTimeout(loadWallets,300);});
+async function loadAgencyChoices(){
+ const {data,error}=await db.from('agencies').select('id,agency_id,name').eq('is_active',true).order('agency_id');
+ const sel=$('agencySelect');sel.replaceChildren();if(error){status('agencyStatus',error.message,true);return;}
+ (data||[]).forEach(a=>{const o=document.createElement('option');o.value=a.id;o.textContent=a.name+' · '+a.agency_id;sel.append(o);});
+}
+$('addAgencyHost').onclick=async()=>{const agency=$('agencySelect').value,uid=Number($('agencyHostUser').value);if(!agency||!Number.isSafeInteger(uid)||uid<1){status('agencyStatus','Agency ও সঠিক User ID নির্বাচন করুন।',true);return;}try{const {data:p,error:pe}=await db.from('profiles').select('id').eq('user_id',uid).single();if(pe)throw pe;const {error}=await db.rpc('owner_grant_agency_host',{p_agency:agency,p_user:p.id,p_role:'host'});if(error)throw error;$('agencyHostUser').value='';status('agencyStatus','Host Agency-তে যোগ হয়েছে।');}catch(e){status('agencyStatus',e.message,true);}};
 async function loadAgencyManagement(){
  const {data,error}=await db.from('agencies').select('id,agency_id,name,is_active,owner_id').order('created_at',{ascending:false}).limit(100);
  const root=$('agencyManageList');root.replaceChildren();if(error){root.textContent=error.message;return;}
